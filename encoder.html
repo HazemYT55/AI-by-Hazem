@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Encoder - AI by Hazem</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="site.css"></head><body>
+<div class="wrap"><h1>Encoder</h1><p>Turn text into the number code, or back.</p>
+<p><input id="t" style="width:70%;padding:8px" placeholder="hello there!"> <button class="btn" id="e">Encode</button><button class="btn alt" id="d">Decode</button></p>
+<pre id="o">result shows here</pre>
+<p><label><input type="checkbox" id="z"> use 0 and 33 (README style) instead of _ and !</label></p></div>
+<footer>AI by Hazem (.abh) v0.4 - made by Hazem. Works offline, no AI model connected yet: replies are rule based.</footer><script src="nav.js"></script><script>
+function enc(t,z){var out=[],nums=null;for(var i=0;i<t.length;i++){var c=t[i].toLowerCase();
+if(c>="a"&&c<="z"){nums=(nums?nums+"-":"")+(c.charCodeAt(0)-96)}
+else{if(nums){out.push(nums);nums=null}out.push(c==" "?(z?"-0-":"_"):(c=="!"&&z?"-33-":c))}}
+if(nums)out.push(nums);return out.join("").replace(/^-|-$/g,"").replace(/--+/g,"-")}
+function dec(s){s=s.replace(/_/g," ");return s.replace(/\d+(?:-\d+)*/g,function(m){return m.split("-").map(function(x){var n=+x;
+if(n>=1&&n<=26)return String.fromCharCode(96+n);if(n===0)return " ";if(n===33)return "!";return "?"}).join("")})}
+var $=function(i){return document.getElementById(i)};
+$("e").onclick=function(){$("o").textContent=enc($("t").value,$("z").checked)};
+$("d").onclick=function(){$("o").textContent=dec($("t").value)};</script></body></html>

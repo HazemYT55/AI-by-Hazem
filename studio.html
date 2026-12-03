@@ -1,0 +1,144 @@
+<!doctype html><html><head><meta charset="utf-8"><title>AI by Hazem - .abh studio</title>
+<style>
+html,body{height:100%}body{margin:0;font-family:Arial,sans-serif;display:flex;flex-direction:column;height:100vh}nav{flex:none}#app{flex:1;display:flex;min-height:0}
+#left{width:46%;padding:12px;box-sizing:border-box;background:#eee;overflow:auto}
+#right{flex:1;display:flex;flex-direction:column;padding:12px;box-sizing:border-box}
+textarea{width:100%;height:190px;font-family:monospace;font-size:13px;box-sizing:border-box}
+button{margin:4px 4px 4px 0;padding:6px 10px;cursor:pointer}
+#chat{flex:1;overflow:auto;padding:10px;border-radius:8px;color:#fff;background:#000;font-family:monospace}
+.m{margin:6px 0;white-space:pre-wrap}.u{color:#9cf}.b{color:#fc9}.s{color:#8a8;font-size:12px}
+#status{font-size:12px;margin:6px 0;color:#333}#err{color:#b00;font-size:13px;white-space:pre-wrap}
+#in{display:flex;margin-top:8px}#in input{flex:1;padding:8px}
+#enc{display:none;border:1px solid #bbb;border-radius:6px;padding:8px;margin:6px 0;background:#fff}
+#enc input{width:70%;padding:6px}#encout{font-family:monospace;font-size:13px;margin-top:4px;word-break:break-all}
+small{color:#444}
+</style><link rel="icon" href="icon.png"><link rel="stylesheet" href="site.css"><style>body{background:#fff;color:#000;line-height:normal}nav{background:#050b1f;color:#fff}</style></head><body><div id="app">
+<div id="left"><b>.abh file</b><textarea id="abh"></textarea>
+<b>.prompt file</b><textarea id="pr"></textarea>
+<div><button id="run">Run</button><button id="open">Open .abh file</button><button id="addp">Add .prompt files</button><button id="dl">Download .abh</button><button id="dlp">Download .prompt</button><button id="encbtn">Encoder</button></div>
+<input type="file" id="f1" hidden><input type="file" id="f2" hidden multiple>
+<div id="enc"><b>Text to number code:</b><br><input id="encin" placeholder="type text, e.g. hello there!"><button id="encgo">Encode</button><div id="encout"></div></div>
+<div id="err"></div><div id="status"></div>
+<small>
+Two ways to write a brain, both work here.<br>
+<b>Original:</b> <code>Nuser.respond=</code> then one quoted phrase per line; <code>Nai.respond=</code> then <code>K : code</code> lines (K answers the K-th user phrase).<br>
+<b>README:</b> <code>Nuser.respond = "a", "b"</code> on one line; <code>Nai.respond = tok.1 tok.2</code> or <code>"text"</code>. Tokens: <code>tok.N = "Text" -> code</code>. Fallback: <code>*ai.respond = "..."</code>. Settings: <code>match.case</code>, <code>match.strip</code>, <code>match.partial</code>, <code>persona.*</code>.<br>
+<b>Code:</b> 1-26 = a-z, <code>-</code> joins letters, <code>_</code> or <code>0</code> = space, <code>33</code> or a literal <code>!</code> = exclamation, other marks stay. Lowercase only. <code>#</code> starts a comment.<br>
+<b>.abh:</b> <code>link .prompt from path</code>, name/Name, char/Char., version/Version, author, and ui:/Ui: block (chatbox.color, chatbox.font, bg.c or bg.color, username, bot.label, theme), behavior: block (typing.indicator, typing.speed, startup.greeting), log: block.<br>
+<b>No real AI model is connected yet: replies are rule based.</b>
+</small></div>
+<div id="right"><div id="chat"></div><div id="in"><input id="msg" placeholder="Type a message"><button id="send">Send</button></div></div>
+</div><script src="nav.js"></script><script src="examples.js"></script><script src="prompts.js"></script>
+<script>
+var ABH="link .prompt from MyPrompts/Good.prompt\n\nname    = My Bot\nchar    = Mean\nversion = 1.0.0\nauthor  = Hazem\n\nui:\n  chatbox.color  = black\n  chatbox.font   = monospace\n  bg.color       = blue\n  username       = Hazem\n  bot.label      = My Bot\n\nbehavior:\n  typing.indicator = true\n  typing.speed     = 40\n  startup.greeting = tok.1\n";
+var PR="# --- TOKENS ---\ntok.1 = \"Hello\"        -> 8-5-12-12-15\ntok.2 = \" there!\"       -> 0-20-8-5-18-5-33\ntok.3 = \"I am fine\"    -> 9-0-1-13-0-6-9-14-5\n\n# --- RESPONSES ---\n1user.respond = \"Hello\", \"hi\", \"hey\", \"yo\", \"sup\"\n1ai.respond   = tok.1 tok.2\n\n2user.respond = \"how are you\", \"how r u\", \"hru\"\n2ai.respond   = tok.3\n\n3user.respond = \"bye\", \"goodbye\", \"see ya\", \"later\"\n3ai.respond   = \"Goodbye!\"\n\n*ai.respond   = \"I don't understand yet. Try saying 'hi'.\"\n\n# --- SETTINGS ---\nmatch.case    = insensitive\nmatch.strip   = true\n\npersona.name  = Mean\npersona.tone  = sarcastic\npersona.rules:\n  - \"Always reply in one short sentence.\"\n";
+var $=function(i){return document.getElementById(i)};
+$("abh").value=ABH;$("pr").value=PR;
+var cfg=null,lists={},fallback=null,toks={},matchS={ci:true,strip:false,partial:false},persona={},greeting=null;
+function noComment(l){var q=false;for(var i=0;i<l.length;i++){var c=l[i];if(c=='"')q=!q;if(c=='#'&&!q){if(/[=:]\s*$/.test(l.slice(0,i))&&/^#[0-9a-fA-F]{3,8}(\s|$)/.test(l.slice(i)))continue;return l.slice(0,i)}}return l}
+function strip(t){return t.split("\n").map(function(l,i){return {n:i+1,t:noComment(l).replace(/\s+$/,"")}})}
+function dec(s){s=s.replace(/_/g," ");
+return s.replace(/\d+(?:-\d+)*/g,function(m){return m.split("-").map(function(x){var n=+x;
+if(n>=1&&n<=26)return String.fromCharCode(96+n);
+if(n===0)return " ";if(n===33)return "!";return "?"}).join("")})}
+function enc(t){var out=[],nums=null;
+for(var i=0;i<t.length;i++){var c=t[i].toLowerCase();
+if(c>="a"&&c<="z"){nums=(nums?nums+"-":"")+(c.charCodeAt(0)-96)}
+else{if(nums){out.push(nums);nums=null}out.push(c==" "?"_":c)}}
+if(nums)out.push(nums);return out.join("")}
+function quoted(s){var r=[],m,re=/"([^"]*)"/g;while(m=re.exec(s))r.push(m[1]);return r}
+function evalExpr(s){s=s.trim();var parts=[],re=/(tok\.\d+)|"([^"]*)"|(\S+)/g,m;
+while(m=re.exec(s)){if(m[1]){var k=m[1].slice(4);if(toks[k]!==undefined)parts.push(toks[k])}
+else if(m[2]!==undefined)parts.push(m[2]);
+else if(m[3])parts.push(dec(m[3]))}
+return parts.join(" ").replace(/\s+/g," ").trim()}
+function parseAbh(t){var c={link:null,name:"Bot",char:"",ver:"",author:"",user:"You",box:"black",bg:"white",font:"",label:"",theme:"",typing:false,speed:40,greet:null,log:""},err=[],sec="";
+strip(t).forEach(function(L){var s=L.t;if(!s.trim())return;var m;
+if(m=/^\s*link\s+\.prompt\s+from\s+(.+)$/i.exec(s)){c.link=m[1].trim();sec="";return}
+if(m=/^\s*(ui|behavior|log)\s*:\s*$/i.exec(s.trim())){sec=m[1].toLowerCase();return}
+if(m=/^\s*([\w.]+)\s*[=:]\s*(.+)$/.exec(s)){var k=m[1].toLowerCase(),v=m[2].trim(),lv=v.toLowerCase();
+if(k=="name")c.name=v;else if(k=="char."||k=="char")c.char=v;else if(k=="version")c.ver=v;else if(k=="author")c.author=v;
+else if(k=="chatbox.color")c.box=v;else if(k=="chatbox.font")c.font=v;
+else if(k=="bg.c"||k=="bg.color")c.bg=v;else if(k=="username")c.user=v;
+else if(k=="bot.label")c.label=v;else if(k=="theme")c.theme=v;
+else if(k=="typing.indicator")c.typing=(lv=="true");else if(k=="typing.speed")c.speed=+v||40;
+else if(k=="startup.greeting")c.greet=v;
+else if(k=="enabled"&&sec=="log")c.log=(lv=="true")?"on":"off";
+else if(k=="level"||k=="file"&&sec=="log"){}
+else err.push("Line "+L.n+": unknown key "+m[1]);return}
+err.push("Line "+L.n+": cannot read: "+s.trim())});
+return {c:c,err:err}}
+function parsePrompt(t){var ls={},err=[],cur=null,fb=null,tk={},ms={ci:true,strip:false,partial:false},pe={},inRules=false;
+strip(t).forEach(function(L){var s=L.t;if(!s.trim())return;var m;
+if(m=/^\s*tok\.(\d+)\s*=\s*"(.*)"\s*(?:->\s*(.+))?$/.exec(s)){tk[m[1]]=m[3]?dec(m[3].trim()):m[2];cur=null;inRules=false;return}
+if(m=/^\s*\*ai\.respond\s*=\s*(.+)$/.exec(s)){fb=evalExpr.call(null,m[1]);fb=null;cur=null;inRules=false;
+var mm=m;fbExpr=mm[1];return}
+if(m=/^\s*match\.(case|strip|partial)\s*=\s*(.+)$/.exec(s)){var v=m[2].trim().toLowerCase();
+if(m[1]=="case")ms.ci=(v!="sensitive");else if(m[1]=="strip")ms.strip=(v=="true");else ms.partial=(v=="true");
+cur=null;inRules=false;return}
+if(m=/^\s*persona\.(name|tone)\s*=\s*(.+)$/.exec(s)){pe[m[1]]=m[2].trim();cur=null;inRules=false;return}
+if(/^\s*persona\.rules\s*:\s*$/.test(s)){inRules=true;cur=null;return}
+if(inRules){if(m=/^\s*-\s*"(.*)"\s*$/.exec(s)){pe.rules=pe.rules||[];pe.rules.push(m[1]);return}inRules=false}
+if(m=/^\s*(\d+)(user|ai)\.respond\s*=\s*(.*)$/.exec(s)){var id=m[1];ls[id]=ls[id]||{u:[],a:{},af:null,expr:null};inRules=false;
+var rest=m[3].trim();
+if(m[2]=="user"){if(rest)quoted(rest).forEach(function(q){ls[id].u.push(q)});cur={id:id,k:"user"}}
+else{if(rest)ls[id].expr=rest;cur={id:id,k:"ai"}}
+return}
+if(cur&&cur.k=="user"){if(m=/^\s*"(.*)"\s*$/.exec(s)){ls[cur.id].u.push(m[1]);return}
+err.push("Line "+L.n+": user phrase must be in quotes");return}
+if(cur&&cur.k=="ai"){if(m=/^\s*(\d+)\s*:\s*(.+)$/.exec(s)){ls[cur.id].a[+m[1]]=m[2].trim();return}
+if(m=/^\s*"(.*)"\s*$/.exec(s)){ls[cur.id].a[Object.keys(ls[cur.id].a).length+1]='"'+m[1]+'"';return}
+err.push("Line "+L.n+": ai line must look like  1 : code");return}
+err.push("Line "+L.n+": text outside a list: "+s.trim())});
+toks=tk;
+if(fbExpr)fb=evalExpr(fbExpr);
+for(var id in ls){var L2=ls[id];
+if(L2.expr){var v=evalExpr(L2.expr);L2.af=v;L2.exprV=v}
+else{var ks=Object.keys(L2.a).map(Number).sort(function(a,b){return a-b});
+if(ks.length){for(var j=0;j<ks.length;j++)L2.a[ks[j]]=evalExpr(L2.a[ks[j]]);L2.af=L2.a[ks[0]]}}
+if(L2.u.length&&L2.af===null)err.push("List "+id+": has user phrases but no "+id+"ai.respond");
+if(!L2.u.length&&L2.af!==null)err.push("List "+id+": has ai replies but no "+id+"user.respond")}
+return {ls:ls,err:err,fb:fb,ms:ms,pe:pe}}
+var fbExpr=null;
+function add(cls,who,txt){var d=document.createElement("div");d.className="m "+cls;d.textContent=who+": "+txt;$("chat").appendChild(d);$("chat").scrollTop=1e9}
+function run(){fbExpr=null;var a=parseAbh($("abh").value),p=parsePrompt($("pr").value);
+cfg=a.c;lists=p.ls;fallback=p.fb;matchS=p.ms;persona=p.pe;
+var e=a.err.concat(p.err);$("err").textContent=e.join("\n");
+$("chat").style.background=cfg.box;if(cfg.font)$("chat").style.fontFamily=cfg.font;
+document.body.style.background=cfg.bg;$("right").style.background=cfg.bg;
+$("chat").innerHTML="";
+var label=cfg.label||cfg.name;
+$("status").textContent=cfg.name+" v"+cfg.ver+(cfg.author?" by "+cfg.author:"")+" | char: "+(cfg.char||persona.name||"-")+" | prompt: "+(cfg.link||"none")+" | lists: "+Object.keys(lists).join(", ")+" | match: "+(matchS.ci?"insensitive":"sensitive")+(matchS.strip?"+strip":"")+(matchS.partial?"+partial":"")+(cfg.log?" | log "+cfg.log:"");
+var g=cfg.greet?evalExpr(cfg.greet):"";add("b",label,g||"Ready. Say something.")}
+function norm(s){s=s.trim();if(matchS.ci)s=s.toLowerCase();
+if(matchS.strip)s=s.replace(/[.,!?;:'"]/g,"").replace(/\s+/g," ").trim();return s}
+function findReply(t){var x=norm(t);
+for(var id in lists){var L=lists[id];
+for(var i=0;i<L.u.length;i++){var p=norm(L.u[i]);
+var hit=matchS.partial?(x.indexOf(p)>=0||p.indexOf(x)>=0):(x==p);
+if(hit)return L.a[i+1]!==undefined?L.a[i+1]:(L.exprV!==undefined&&L.exprV!==null?L.exprV:L.af)}}
+return null}
+function reply(t){var r=findReply(t);if(r!==null)return r;
+if(fallback!==null)return fallback;
+var mean=/mean/i.test(cfg.char)||/mean/i.test(persona.name||"");
+return mean?"That's all you got? Teach me more in the .prompt file.":"I don't know that yet."}
+function send(){if(!cfg)run();var t=$("msg").value;if(!t.trim())return;$("msg").value="";
+var label=cfg.label||cfg.name;add("u",cfg.user,t);var r=reply(t);
+if(cfg.typing){add("s",label,"typing...");
+setTimeout(function(){var ch=$("chat");ch.removeChild(ch.lastChild);add("b",label,r)},
+Math.min(3000,Math.max(300,r.length/cfg.speed*1000)))}
+else add("b",label,r)}
+$("run").onclick=run;$("send").onclick=send;$("msg").onkeydown=function(e){if(e.key=="Enter")send()};
+$("open").onclick=function(){$("f1").click()};$("addp").onclick=function(){$("f2").click()};
+function rd(f,cb){var r=new FileReader();r.onload=function(){cb(r.result)};r.readAsText(f)}
+$("f1").onchange=function(){if(this.files[0])rd(this.files[0],function(t){$("abh").value=t;run()})};
+$("f2").onchange=function(){var fs=this.files,want=(parseAbh($("abh").value).c.link||"").split("/").pop();
+for(var i=0;i<fs.length;i++)if(fs[i].name==want||fs.length==1)rd(fs[i],function(t){$("pr").value=t;run()})};
+function dl(txt,fname){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain"}));a.download=fname;a.click()}
+$("dl").onclick=function(){dl($("abh").value,(cfg?cfg.name.replace(/\W+/g,"")||"Bot":"Bot")+".abh")};
+$("dlp").onclick=function(){dl($("pr").value,(cfg&&cfg.link?cfg.link.split("/").pop():"Good.prompt"))};
+$("encbtn").onclick=function(){var e=$("enc");e.style.display=e.style.display=="block"?"none":"block"};
+$("encgo").onclick=function(){$("encout").textContent=enc($("encin").value)};
+(function(){var m=/ex=(\w+)/.exec(location.hash);if(m)for(var i=0;i<EXAMPLES.length;i++)if(EXAMPLES[i].id==m[1]){$("abh").value=EXAMPLES[i].abh;$("pr").value=EXAMPLES[i].pr}})();
+run();
+</script></body></html>

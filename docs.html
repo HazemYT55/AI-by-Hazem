@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Docs - AI by Hazem</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="site.css"></head><body>
+<div class="wrap"><h1>Docs</h1><p>Everything .abh can do right now. Both the original format and the README format work.</p>
+<h2>The number code</h2>
+<table><tr><th>Write</th><th>Means</th></tr><tr><td>1 to 26</td><td>a to z</td></tr><tr><td>-</td><td>joins letters into one word (8-5-12-12-15 = hello)</td></tr><tr><td>_ or 0</td><td>space</td></tr><tr><td>! or 33</td><td>exclamation mark</td></tr><tr><td>other marks</td><td>stay as they are (, . ?)</td></tr></table>
+<p>Lowercase only. A <code>#</code> starts a comment.</p>
+<h2>.prompt files</h2>
+<p>Each list has a number N. User phrases go in <code>Nuser.respond</code>, replies in <code>Nai.respond</code>. In the original format, the line <code>K : code</code> answers the K-th user phrase.</p>
+<pre>1user.respond=
+    "Hello"
+    "hi"
+1ai.respond=
+    1 : 8-5-12-12-15_20-8-5-18-5!</pre>
+<p>README format: one line lists, tokens, a fallback and settings.</p>
+<pre>tok.1 = "Hello" -> 8-5-12-12-15
+1user.respond = "Hello", "hi"
+1ai.respond = tok.1
+*ai.respond = "I don't understand yet."
+match.case = insensitive
+match.strip = true
+match.partial = false</pre>
+<h2>.abh files</h2>
+<table><tr><th>Key</th><th>What it does</th></tr>
+<tr><td>link .prompt from path</td><td>which prompt file to load (the Studio matches by file name)</td></tr>
+<tr><td>Name, Char., Version, author</td><td>bot info. Char. = Mean makes unknown replies mean</td></tr>
+<tr><td>Ui: chatbox.color, chatbox.font</td><td>chat box look</td></tr>
+<tr><td>Ui: bg.c or bg.color</td><td>page background</td></tr>
+<tr><td>Ui: username, bot.label</td><td>names shown in the chat</td></tr>
+<tr><td>behavior: typing.indicator, typing.speed</td><td>shows "typing..." for a moment</td></tr>
+<tr><td>behavior: startup.greeting</td><td>first message, e.g. tok.1 or "text"</td></tr></table>
+<h2>Open questions</h2>
+<p>Space is <code>_</code> in the original and <code>0</code> in the README. Exclamation is a plain <code>!</code> or <code>33</code>. The site accepts both until Hazem picks the official one.</p>
+</div><footer>AI by Hazem (.abh) v0.4 - made by Hazem. Works offline, no AI model connected yet: replies are rule based.</footer><script src="nav.js"></script></body></html>

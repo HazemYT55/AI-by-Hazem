@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Home - AI by Hazem</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="site.css"></head><body>
+<div class="wrap"><div class="hero"><h1>AI by <span>Hazem</span></h1>
+<p>Make your own chat bot by writing two small files. No server, no internet, no coding degree.</p>
+<a class="btn" href="download.html">Download for Windows</a><a class="btn alt" href="studio.html">Open the Studio</a><a class="btn alt" href="docs.html">Read the Docs</a><a class="btn alt" href="examples.html">Try Examples</a></div>
+<div class="cards">
+<div class="card"><h3>1. Write a .prompt</h3><p>List what the user says and what the bot answers. Words are written as numbers: 8-5-12-12-15 = hello.</p></div>
+<div class="card"><h3>2. Write a .abh</h3><p>The bot itself: name, character, version and the look of the chat. It links to your .prompt file.</p></div>
+<div class="card"><h3>3. Press Run</h3><p>Open the Studio, paste or load both files, press Run and chat with your bot.</p></div></div>
+<h2>A bot in 10 lines</h2>
+<pre>Good.prompt
+1user.respond=
+    "Hello"
+    "hi"
+1ai.respond=
+    1 : 8-5-12-12-15_20-8-5-18-5!   # hello there!
+
+MyAiBot.abh
+link .prompt from MyPrompts/Good.prompt
+Name = My Bot
+Char. = Mean
+Version = 1.0.0
+Ui:
+ chatbox.color = black
+ username : Hazem
+ bg.c = blue</pre>
+<div class="note">Honest note: there is no real AI model inside yet. The bot follows your rules. A compiler and an IDE are planned for later.</div>
+</div><footer>AI by Hazem (.abh) v0.5 - made by Hazem. Works offline, no AI model connected yet: replies are rule based.</footer><script src="nav.js"></script></body></html>

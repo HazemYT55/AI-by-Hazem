@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Examples - AI by Hazem</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="site.css"></head><body>
+<div class="wrap"><h1>Examples</h1><p>Press a button to open the example in the Studio, then press Run.</p><div class="cards" id="list"></div></div>
+<footer>AI by Hazem (.abh) v0.5 - made by Hazem. Works offline, no AI model connected yet: replies are rule based.</footer><script src="nav.js"></script><script src="examples.js"></script><script src="prompts.js"></script><script>
+var l=document.getElementById("list");EXAMPLES.forEach(function(e){var d=document.createElement("div");d.className="card";
+d.innerHTML='<h3></h3><span class="tag"></span><p></p><a class="btn" href="studio.html#ex='+e.id+'">Open in Studio</a><details><summary>See files</summary><pre></pre></details>';
+d.querySelector("h3").textContent=e.title;d.querySelector(".tag").textContent=e.tag;d.querySelector("p").textContent=e.desc;
+d.querySelector("pre").textContent=e.abh+"\n----- .prompt -----\n"+e.pr;l.appendChild(d)})</script></body></html>
